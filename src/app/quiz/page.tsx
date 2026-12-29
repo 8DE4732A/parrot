@@ -18,7 +18,8 @@ interface Result {
   hint?: string;
 }
 
-import { speakWord as speak } from "@/lib/speak";
+import { speakWord as speak, stopWordAudio } from "@/lib/speak";
+import { useDictionary } from "@/lib/dictionary-client";
 
 export default function QuizPage() {
   const [questions, setQuestions] = useState<Question[] | null>(null);
@@ -27,6 +28,10 @@ export default function QuizPage() {
   const [input, setInput] = useState("");
   const [results, setResults] = useState<Result[] | null>(null);
   const [startedAt, setStartedAt] = useState(0);
+  const audioWord = questions?.[index]?.type === "spell" && !results ? questions[index].stem.word : undefined;
+  const nextAudioWord = questions?.[index + 1]?.type === "spell" ? questions[index + 1].stem.word : undefined;
+  const { entry: dictionary } = useDictionary(audioWord, nextAudioWord);
+  useEffect(() => () => stopWordAudio(), [audioWord]);
 
   useEffect(() => {
     fetch("/api/quiz?count=10")
@@ -142,7 +147,7 @@ export default function QuizPage() {
 
         {q.type === "spell" && (
           <>
-            <button onClick={() => q.stem.word && speak(q.stem.word)} className="text-5xl" aria-label="播放发音">
+            <button onClick={() => q.stem.word && speak(q.stem.word, "uk", dictionary?.pronunciations.uk?.audio)} className="text-5xl" aria-label="播放发音">
               🔊
             </button>
             <p className="text-neutral-700">{q.stem.translation}</p>

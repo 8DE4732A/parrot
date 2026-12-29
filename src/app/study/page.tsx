@@ -1,17 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { speakWord } from "@/lib/speak";
-
-interface ExplanationContent {
-  etymology: { parts: { part: string; type: string; meaning: string }[]; story: string };
-  derivatives: { word: string; pos: string; meaning: string }[];
-  examples: { en: string; zh: string }[];
-  synonyms: { group: string[]; diff: string }[];
-  mnemonic: string;
-}
+import type { ExplanationContent } from "@materials/schema/explanation";
+import { useDictionary } from "@/lib/dictionary-client";
+import { useStudyTheme } from "@/lib/study-theme";
+import { stopWordAudio } from "@/lib/speak";
+import { DictionarySection, ExplanationSections, Phonetics, SpeakButton, type Derivative } from "@/components/WordDetails";
+import { DerivativeDialog } from "@/components/DerivativeDialog";
 
 interface QueueItem {
   wordId: number;
@@ -32,47 +29,14 @@ const GRADES: { g: Grade; label: string }[] = [
   { g: 4, label: "简单" },
 ];
 
-/** 双口音发音：有美音数据时显示 UK/US 切换，否则单按钮 */
-function SpeakButton({ word, phoneticUs }: { word: string; phoneticUs?: string | null }) {
-  const [accent, setAccent] = useState<"uk" | "us">("uk");
-  const play = useCallback(() => {
-    speakWord(word, accent);
-  }, [word, accent]);
-  const hasUs = !!phoneticUs;
-
-  if (!hasUs) {
-    return (
-      <button
-        onClick={play}
-        aria-label="发音"
-        className="rounded-full px-2 py-1 text-xl hover:bg-neutral-100"
-      >
-        🔊
-      </button>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1">
-      <button onClick={play} aria-label={`播放${accent === "uk" ? "英式" : "美式"}发音`} className="rounded-full px-2 py-1 text-xl hover:bg-neutral-100">
-        🔊
-      </button>
-      <button
-        onClick={() => setAccent(accent === "uk" ? "us" : "uk")}
-        title="切换英美口音"
-        className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
-      >
-        {accent === "uk" ? "UK" : "US"}
-      </button>
-    </span>
-  );
-}
-
 export default function StudyPage() {
   const router = useRouter();
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const pendingGrades = useRef(0);
+  const [derivative, setDerivative] = useState<Derivative | null>(null);
+  const { theme, toggle } = useStudyTheme();
 
   useEffect(() => {
     const mode = new URLSearchParams(window.location.search).get("mode");
@@ -90,6 +54,14 @@ export default function StudyPage() {
   }, [router]);
 
   const current = queue?.[index];
+  const { entry: dictionary, loading: dictionaryLoading, unavailable: dictionaryUnavailable } =
+    useDictionary(current?.word, queue?.[index + 1]?.word);
+  useEffect(() => () => stopWordAudio(), [current?.word]);
+  const themeButton = <button type="button" onClick={toggle} aria-pressed={theme === "dark"}
+    aria-label={theme === "dark" ? "切换到日间模式" : "切换到夜间模式"}
+    className="study-pill shrink-0 rounded-full px-3 py-2 text-xs">
+    {theme === "dark" ? "☀ 日间" : "☾ 夜间"}
+  </button>;
   const done = queue !== null && index >= queue.length;
   const progress = useMemo(
     () => (queue && queue.length > 0 ? Math.min(index, queue.length) : 0),
@@ -97,7 +69,8 @@ export default function StudyPage() {
   );
 
   async function grade(g: Grade) {
-    if (!current || !queue) return;
+    if (!current || !queue || derivative) return;
+    stopWordAudio();
     const wordId = current.wordId;
     setFlipped(false);
     setIndex((i) => i + 1);
@@ -123,9 +96,10 @@ export default function StudyPage() {
 
   if (done || queue === null) {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+      <main data-theme={theme} className="study-shell flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        {themeButton}
         {queue === null ? (
-          <p className="text-neutral-400">加载中…</p>
+          <p className="study-muted">加载中…</p>
         ) : (
           <>
             <p className="text-5xl">🎉</p>
@@ -142,30 +116,32 @@ export default function StudyPage() {
   const exp = current!.explanation;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6">
+    <div data-theme={theme} className="study-shell flex w-full flex-1">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6">
       {/* 进度 */}
       <div className="flex items-center gap-2 py-3">
-        <Link href="/today" className="text-sm text-neutral-400">
+        <Link href="/today" className="study-muted text-sm">
           ✕
         </Link>
-        <div className="h-1.5 flex-1 rounded bg-neutral-100">
+        <div className="study-track h-1.5 flex-1 rounded">
           <div
             className="h-1.5 rounded bg-teal-600 transition-all"
             style={{ width: `${(progress / queue.length) * 100}%` }}
           />
         </div>
-        <span className="text-xs text-neutral-400">
+        <span className="study-muted text-xs">
           {progress}/{queue.length}
         </span>
+        {themeButton}
       </div>
 
       {!flipped ? (
         /* 正面：极简自测 */
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <h1 className="text-5xl font-bold tracking-tight">{current!.word}</h1>
-          <div className="flex items-center gap-2 text-neutral-500">
-            {current!.phonetic && <span>/{current!.phonetic}/</span>}
-            <SpeakButton word={current!.word} phoneticUs={current!.phoneticUs} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Phonetics dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
+            <SpeakButton word={current!.word} dictionary={dictionary} />
           </div>
           <button
             onClick={() => setFlipped(true)}
@@ -180,70 +156,22 @@ export default function StudyPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-bold">{current!.word}</h1>
-              <SpeakButton word={current!.word} phoneticUs={current!.phoneticUs} />
+              <SpeakButton word={current!.word} dictionary={dictionary} />
             </div>
-            {(current!.phonetic || current!.phoneticUs) && (
-              <p className="text-sm text-neutral-500">
-                {current!.phonetic && <>UK /{current!.phonetic}/</>}
-                {current!.phonetic && current!.phoneticUs && " · "}
-                {current!.phoneticUs && <>US /{current!.phoneticUs}/</>}
-              </p>
-            )}
-            <p className="mt-1 text-neutral-800">{current!.translation}</p>
+            <Phonetics dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
+            <p className="mt-1">{current!.translation}</p>
           </div>
+          <DictionarySection word={current!.word} dictionary={dictionary}
+            loading={dictionaryLoading} unavailable={dictionaryUnavailable} />
 
           {exp ? (
-            <>
-              <Section title="词根拆解">
-                <p className="font-medium">
-                  {exp.etymology.parts.map((p) => `${p.part}(${p.meaning})`).join(" + ")}
-                </p>
-                <p className="mt-1 text-sm text-neutral-600">{exp.etymology.story}</p>
-              </Section>
-
-              <Section title="地道例句">
-                <ol className="space-y-2">
-                  {exp.examples.map((ex, i) => (
-                    <li key={i} className="text-sm">
-                      <p className="text-neutral-800">{ex.en}</p>
-                      <p className="text-neutral-500">{ex.zh}</p>
-                    </li>
-                  ))}
-                </ol>
-              </Section>
-
-              <Section title="同根衍生">
-                <div className="flex flex-wrap gap-2">
-                  {exp.derivatives.map((d) => (
-                    <span
-                      key={d.word}
-                      className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-800"
-                      title={`${d.pos} ${d.meaning}`}
-                    >
-                      {d.word} <span className="text-teal-500">{d.meaning}</span>
-                    </span>
-                  ))}
-                </div>
-              </Section>
-
-              <Section title="近义辨析">
-                <div className="space-y-2">
-                  {exp.synonyms.map((s, i) => (
-                    <div key={i} className="text-sm">
-                      <p className="font-medium text-neutral-700">{s.group.join(" vs. ")}</p>
-                      <p className="text-neutral-600">{s.diff}</p>
-                    </div>
-                  ))}
-                </div>
-              </Section>
-
-              <Section title="记忆法">
-                <p className="text-sm text-neutral-600">{exp.mnemonic}</p>
-              </Section>
-            </>
+            <ExplanationSections explanation={exp} onDerivative={(d) => {
+              stopWordAudio();
+              setDerivative(d);
+            }} />
           ) : (
             /* 讲解缺失骨架：触发服务端兜底生成（§7.6），成功后本地替换 */
-            <ExplanationSkeleton wordId={current!.wordId} onReady={(exp) => {
+            <ExplanationSkeleton key={current!.wordId} wordId={current!.wordId} onReady={(exp) => {
               setQueue((q) =>
                 q?.map((item) =>
                   item.wordId === current!.wordId ? { ...item, explanation: exp, explanationStatus: "ready" } : item
@@ -256,12 +184,12 @@ export default function StudyPage() {
 
       {/* FSRS 四键 */}
       {flipped && (
-        <div className="sticky bottom-0 grid grid-cols-4 gap-2 bg-white pt-3">
+        <div className="study-footer sticky bottom-0 grid grid-cols-4 gap-2 pt-3">
           {GRADES.map(({ g, label }) => (
             <button
               key={g}
               onClick={() => grade(g)}
-              className={`rounded-lg py-3 text-sm font-medium ${
+              className={`study-grade-${g} rounded-lg py-3 text-sm font-medium ${
                 g === 1
                   ? "bg-red-50 text-red-700"
                   : g === 2
@@ -276,18 +204,9 @@ export default function StudyPage() {
           ))}
         </div>
       )}
+      {derivative && <DerivativeDialog derivative={derivative} onClose={() => setDerivative(null)} />}
     </main>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-xl border border-neutral-100 bg-neutral-50/60 p-4">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400">
-        {title}
-      </h2>
-      {children}
-    </section>
+    </div>
   );
 }
 
@@ -314,9 +233,9 @@ function ExplanationSkeleton({
   return (
     <div className="space-y-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-16 animate-pulse rounded-lg bg-neutral-100" />
+        <div key={i} className="study-track h-16 animate-pulse rounded-lg" />
       ))}
-      <p className="text-xs text-neutral-400">
+      <p className="study-muted text-xs">
         {error ? "讲解生成失败，稍后再试" : "AI 老师正在备课…"}
       </p>
     </div>

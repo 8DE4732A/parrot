@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -12,15 +13,60 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Study has its own persisted light/dark palette; no transparent gray cards. */
+.study-shell {
+  --study-bg: #ffffff;
+  --study-text: #171717;
+  --study-secondary: #404040;
+  --study-muted: #525252;
+  --study-card: #f7f8f8;
+  --study-border: #d4d4d4;
+  --study-pill: #eeeeee;
+  --study-chip: #d8f3ed;
+  --study-accent: #0f645a;
+  --study-dialog: #ffffff;
+  color-scheme: light;
+  color: var(--study-text);
+  background: var(--study-bg);
+}
+.study-shell[data-theme="dark"] {
+  --study-bg: #111315;
+  --study-text: #f2f4f5;
+  --study-secondary: #d2d7dc;
+  --study-muted: #aab3bd;
+  --study-card: #20252a;
+  --study-border: #444c54;
+  --study-pill: #333c42;
+  --study-chip: #153c37;
+  --study-accent: #82e5d4;
+  --study-dialog: #191d21;
+  color-scheme: dark;
+}
+.study-card { background: var(--study-card); border-color: var(--study-border); }
+.study-secondary { color: var(--study-secondary); }
+.study-muted { color: var(--study-muted); }
+.study-accent { color: var(--study-accent); }
+.study-pill { color: var(--study-text); background: var(--study-pill); }
+.study-chip { color: var(--study-text); background: var(--study-chip); }
+.study-track { background: var(--study-pill); }
+.study-footer { background: var(--study-bg); }
+.study-dialog, .study-dialog-header {
+  background: var(--study-dialog);
+  color: var(--study-text);
+  border-color: var(--study-border);
+}
+.study-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.study-shell button:focus-visible, .study-shell a:focus-visible, .study-shell summary:focus-visible {
+  outline: 2px solid var(--study-accent);
+  outline-offset: 3px;
+}
+
+.study-shell[data-theme="dark"] .study-grade-1 { background: #472529; color: #ffc5cc; }
+.study-shell[data-theme="dark"] .study-grade-2 { background: #43341e; color: #ffdd9a; }
+.study-shell[data-theme="dark"] .study-grade-4 { background: #1a3b2c; color: #a5f0c4; }

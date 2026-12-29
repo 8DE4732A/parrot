@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
       `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' https://*.githubusercontent.com data:",
-      // 音频经 jsDelivr CDN（P2）
-      "media-src 'self' https://cdn.jsdelivr.net",
+      // 词典发音由 Bing 原始媒体地址直接播放
+      "media-src 'self' https://www.bing.com",
       "connect-src 'self' https: wss:",
       "font-src 'self' data:",
       "object-src 'none'",
