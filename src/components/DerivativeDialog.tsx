@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ExplanationContent } from "@materials/schema/explanation";
 import { useDictionary } from "@/lib/dictionary-client";
 import { stopWordAudio } from "@/lib/speak";
-import { DictionarySection, ExplanationSections, Phonetics, SpeakButton, type Derivative } from "./WordDetails";
+import { DictionarySection, ExplanationSections, Phonetics, type Derivative } from "./WordDetails";
 
 interface LocalWord {
   word: string;
@@ -30,11 +30,10 @@ function DerivativeContent({ derivative, onClose }: { derivative: Derivative; on
   return <>
     <div className="study-dialog-header sticky top-0 z-10 flex items-center gap-2 border-b py-3">
       <h2 id="derivative-title" className="min-w-0 flex-1 break-words text-2xl font-bold">{derivative.word}</h2>
-      <SpeakButton word={derivative.word} dictionary={entry} />
       <button autoFocus type="button" onClick={onClose} aria-label="关闭单词详情" className="study-pill rounded-lg px-3 py-2">✕</button>
     </div>
     <div className="space-y-4 py-4">
-      <Phonetics dictionary={entry} phonetic={local?.phonetic} phoneticUs={local?.phoneticUs} />
+      <Phonetics word={derivative.word} dictionary={entry} phonetic={local?.phonetic} phoneticUs={local?.phoneticUs} />
       <p>{local?.translation || [derivative.pos, derivative.meaning].filter(Boolean).join(" ")}</p>
       {local?.definition && <p className="study-secondary text-sm">{local.definition}</p>}
       <DictionarySection word={derivative.word} dictionary={entry} loading={loading} unavailable={unavailable} />

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ExplanationContent } from "@materials/schema/explanation";
-import type { Accent, DictionaryEntry } from "@/lib/dictionary-types";
+import type { DictionaryEntry } from "@/lib/dictionary-types";
 import { speakWord } from "@/lib/speak";
 
 export type Derivative = ExplanationContent["derivatives"][number];
@@ -14,27 +14,26 @@ export function Section({ title, children }: { title: string; children: ReactNod
   </section>;
 }
 
-export function SpeakButton({ word, dictionary }: { word: string; dictionary: DictionaryEntry | null }) {
-  const [accent, setAccent] = useState<Accent>("uk");
-  const audio = dictionary?.pronunciations[accent]?.audio;
-  return <span className="inline-flex items-center gap-1">
-    <button type="button" onClick={() => speakWord(word, accent, audio)}
-      aria-label={`播放${accent === "uk" ? "英式" : "美式"}发音`}
-      title={audio ? "Bing 词典发音" : "系统语音（词典发音尚未就绪）"}
-      className="study-pill rounded-full px-2 py-1 text-xl">🔊</button>
-    <button type="button" onClick={() => setAccent(accent === "uk" ? "us" : "uk")}
-      aria-label="切换英美口音" title="切换英美口音"
-      className="study-pill rounded-full px-2 py-1 text-xs">{accent.toUpperCase()}</button>
-  </span>;
-}
-
-export function Phonetics({ dictionary, phonetic, phoneticUs }: {
-  dictionary: DictionaryEntry | null; phonetic?: string | null; phoneticUs?: string | null;
+/** Each accent always has its own play button, including when the IPA is missing. */
+export function Phonetics({ word, dictionary, phonetic, phoneticUs }: {
+  word: string; dictionary: DictionaryEntry | null; phonetic?: string | null; phoneticUs?: string | null;
 }) {
-  const uk = dictionary?.pronunciations.uk?.phonetic ?? phonetic;
-  const us = dictionary?.pronunciations.us?.phonetic ?? phoneticUs;
-  if (!uk && !us) return null;
-  return <p className="study-muted text-sm">{uk && <>UK /{uk}/</>}{uk && us && " · "}{us && <>US /{us}/</>}</p>;
+  const accents = [
+    { accent: "uk", label: "UK", name: "英式", ipa: dictionary?.pronunciations.uk?.phonetic ?? phonetic },
+    { accent: "us", label: "US", name: "美式", ipa: dictionary?.pronunciations.us?.phonetic ?? phoneticUs },
+  ] as const;
+  return <div className="study-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    {accents.map(({ accent, label, name, ipa }) => {
+      const audio = dictionary?.pronunciations[accent]?.audio;
+      return <span key={accent} className="inline-flex items-center gap-1.5">
+        <span>{`${label}${ipa ? ` /${ipa}/` : ""}`}</span>
+        <button type="button" onClick={() => speakWord(word, accent, audio)}
+          aria-label={`播放${name}发音`}
+          title={audio ? `Bing ${name}发音` : `${name}系统语音（词典发音尚未就绪）`}
+          className="study-pill inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base">🔊</button>
+      </span>;
+    })}
+  </div>;
 }
 
 export function DictionarySection({ word, dictionary, loading, unavailable }: {

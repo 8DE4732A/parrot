@@ -7,7 +7,7 @@ import type { ExplanationContent } from "@materials/schema/explanation";
 import { useDictionary } from "@/lib/dictionary-client";
 import { useStudyTheme } from "@/lib/study-theme";
 import { stopWordAudio } from "@/lib/speak";
-import { DictionarySection, ExplanationSections, Phonetics, SpeakButton, type Derivative } from "@/components/WordDetails";
+import { DictionarySection, ExplanationSections, Phonetics, type Derivative } from "@/components/WordDetails";
 import { DerivativeDialog } from "@/components/DerivativeDialog";
 
 interface QueueItem {
@@ -140,8 +140,7 @@ export default function StudyPage() {
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <h1 className="text-5xl font-bold tracking-tight">{current!.word}</h1>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Phonetics dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
-            <SpeakButton word={current!.word} dictionary={dictionary} />
+            <Phonetics word={current!.word} dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
           </div>
           <button
             onClick={() => setFlipped(true)}
@@ -154,11 +153,8 @@ export default function StudyPage() {
         /* 背面：深度讲解 */
         <div className="flex-1 space-y-4 overflow-y-auto py-2">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-bold">{current!.word}</h1>
-              <SpeakButton word={current!.word} dictionary={dictionary} />
-            </div>
-            <Phonetics dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
+            <h1 className="text-3xl font-bold">{current!.word}</h1>
+            <Phonetics word={current!.word} dictionary={dictionary} phonetic={current!.phonetic} phoneticUs={current!.phoneticUs} />
             <p className="mt-1">{current!.translation}</p>
           </div>
           <DictionarySection word={current!.word} dictionary={dictionary}
