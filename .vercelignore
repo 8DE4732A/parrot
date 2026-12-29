@@ -1,9 +1,11 @@
-# Vercel 构建只需要应用代码；素材流水线原始数据与本地库不上传
-# 音频经 jsDelivr @audio 分支分发，不部署（见 src/lib/speak.ts）
+# Vercel 仅部署应用代码和共享 schema，素材原始数据及本地库不上传
+# 单词发音使用 Bing 原始媒体 URL；旧音频文件无需部署
 scripts/.work/
 .pglite/
 :memory:/
 .env*
 docs/
-materials/
+materials/*
+!materials/schema/
+!materials/schema/**
 public/audio/
